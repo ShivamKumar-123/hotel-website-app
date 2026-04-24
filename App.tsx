@@ -1,20 +1,45 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StatusBar } from 'expo-status-bar';
-import { StyleSheet, Text, View } from 'react-native';
+import React from 'react';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
 
-export default function App() {
+import { AppDialogProvider } from './src/context/AppDialogContext';
+import { AuthProvider } from './src/context/AuthContext';
+import { LoginModalProvider } from './src/context/LoginModalContext';
+import { RootNavigator } from './src/navigation/RootNavigator';
+import { ThemeProvider, useTheme } from './src/theme';
+
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: { retry: 1, staleTime: 60_000 },
+  },
+});
+
+function ThemedShell() {
+  const { colors, resolvedScheme } = useTheme();
   return (
-    <View style={styles.container}>
-      <Text>Open up App.tsx to start working on your app!</Text>
-      <StatusBar style="auto" />
-    </View>
+    <GestureHandlerRootView style={{ flex: 1, backgroundColor: colors.bg }}>
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <AppDialogProvider>
+            <LoginModalProvider>
+              <RootNavigator />
+              <StatusBar style={resolvedScheme === 'dark' ? 'light' : 'dark'} />
+            </LoginModalProvider>
+          </AppDialogProvider>
+        </AuthProvider>
+      </QueryClientProvider>
+    </GestureHandlerRootView>
   );
 }
 
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-});
+export default function App() {
+  return (
+    <ThemeProvider>
+      <SafeAreaProvider>
+        <ThemedShell />
+      </SafeAreaProvider>
+    </ThemeProvider>
+  );
+}
